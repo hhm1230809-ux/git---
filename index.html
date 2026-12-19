@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>틱택토 게임</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f3f6fb;
+      color: #18212f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    main {
+      width: min(92vw, 420px);
+      text-align: center;
+      padding: 32px;
+      border-radius: 24px;
+      background: #ffffff;
+      box-shadow: 0 18px 55px rgba(35, 55, 90, 0.15);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 8vw, 2.8rem);
+    }
+
+    #status {
+      min-height: 24px;
+      margin: 0 0 24px;
+      color: #526176;
+      font-weight: 600;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 14px;
+      background: #edf2fa;
+      color: #18212f;
+      font-size: clamp(2.2rem, 12vw, 4.2rem);
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 150ms ease, transform 150ms ease;
+    }
+
+    .cell:hover:not(:disabled) {
+      background: #dce7f8;
+      transform: translateY(-2px);
+    }
+
+    .cell:focus-visible,
+    #reset:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 3px;
+    }
+
+    .cell.x {
+      color: #2563eb;
+    }
+
+    .cell.o {
+      color: #dc2626;
+    }
+
+    .cell.winner {
+      background: #d9fbe7;
+    }
+
+    #reset {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 18px;
+      background: #18212f;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #reset:hover {
+      background: #2d3a4e;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cell {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>틱택토</h1>
+    <p id="status" aria-live="polite">X 차례입니다</p>
+    <div id="board" role="grid" aria-label="틱택토 판">
+      <button class="cell" data-index="0" role="gridcell" aria-label="1번째 칸"></button>
+      <button class="cell" data-index="1" role="gridcell" aria-label="2번째 칸"></button>
+      <button class="cell" data-index="2" role="gridcell" aria-label="3번째 칸"></button>
+      <button class="cell" data-index="3" role="gridcell" aria-label="4번째 칸"></button>
+      <button class="cell" data-index="4" role="gridcell" aria-label="5번째 칸"></button>
+      <button class="cell" data-index="5" role="gridcell" aria-label="6번째 칸"></button>
+      <button class="cell" data-index="6" role="gridcell" aria-label="7번째 칸"></button>
+      <button class="cell" data-index="7" role="gridcell" aria-label="8번째 칸"></button>
+      <button class="cell" data-index="8" role="gridcell" aria-label="9번째 칸"></button>
+    </div>
+    <button id="reset" type="button">새 게임</button>
+  </main>
+
+  <script>
+    const boardElement = document.getElementById("board");
+    const statusElement = document.getElementById("status");
+    const resetButton = document.getElementById("reset");
+    const cells = [...document.querySelectorAll(".cell")];
+
+    const winningLines = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    let board = Array(9).fill("");
+    let currentPlayer = "X";
+    let gameOver = false;
+
+    function findWinningLine() {
+      return winningLines.find(([a, b, c]) =>
+        board[a] && board[a] === board[b] && board[a] === board[c]
+      );
+    }
+
+    function handleCellClick(cell) {
+      const index = Number(cell.dataset.index);
+
+      if (gameOver || board[index]) return;
+
+      board[index] = currentPlayer;
+      cell.textContent = currentPlayer;
+      cell.classList.add(currentPlayer.toLowerCase());
+      cell.disabled = true;
+      cell.setAttribute("aria-label", `${index + 1}번째 칸: ${currentPlayer}`);
+
+      const winningLine = findWinningLine();
+      if (winningLine) {
+        gameOver = true;
+        statusElement.textContent = `${currentPlayer} 승리!`;
+        winningLine.forEach((position) => cells[position].classList.add("winner"));
+        cells.forEach((item) => item.disabled = true);
+        return;
+      }
+
+      if (board.every(Boolean)) {
+        gameOver = true;
+        statusElement.textContent = "무승부입니다!";
+        return;
+      }
+
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      statusElement.textContent = `${currentPlayer} 차례입니다`;
+    }
+
+    function resetGame() {
+      board = Array(9).fill("");
+      currentPlayer = "X";
+      gameOver = false;
+      statusElement.textContent = "X 차례입니다";
+
+      cells.forEach((cell, index) => {
+        cell.textContent = "";
+        cell.disabled = false;
+        cell.className = "cell";
+        cell.setAttribute("aria-label", `${index + 1}번째 칸`);
+      });
+    }
+
+    boardElement.addEventListener("click", (event) => {
+      if (event.target.classList.contains("cell")) {
+        handleCellClick(event.target);
+      }
+    });
+    resetButton.addEventListener("click", resetGame);
+  </script>
+</body>
+</html>
